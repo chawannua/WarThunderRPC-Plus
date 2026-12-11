@@ -1,0 +1,26 @@
+name: tests
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  pytest:
+    # The app only runs on Windows, and some of its traps -- console codepages,
+    # the Documents folder -- exist nowhere else.
+    runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.11", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+      - run: python -m pip install -r requirements-dev.txt
+      # No test may depend on the developer's own home directory. A runner has
+      # no War Thunder install, so anything reading the real profile save has to
+      # fail the suite here rather than quietly passing on one machine.
+      - run: python -m pytest -q
