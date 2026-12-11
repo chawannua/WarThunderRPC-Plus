@@ -4,14 +4,10 @@ Discord Rich Presence for War Thunder that says something worth reading.
 
 War Thunder quietly serves telemetry over HTTP on `127.0.0.1:8111` on every machine. This reads it and mirrors it into your Discord status — the vehicle, the map, the mode, and for aircraft the live Mach number, airspeed and what you are doing with the aeroplane. It never writes to the game, never modifies game files and never injects anything. It is a read-only HTTP client plus, optionally, a screenshot.
 
-```
-┌───────────────────────────────────────────────────┐
-│  Playing War Thunder                              │
-│  Dogfighting · Air Domination on Kursk            │
-│  F-4E PHANTOM · Mach 0.94 · 1120 km/h IAS         │
-│  12:47 elapsed                                    │
-└───────────────────────────────────────────────────┘
-```
+![Three presence cards: a dogfight, a ground battle and the hangar](assets/presence.png)
+
+*Built by the project’s own `presence_builder` from the telemetry captures in `tests/fixtures/`,
+then drawn the way Discord renders them.*
 
 ## What it shows
 
