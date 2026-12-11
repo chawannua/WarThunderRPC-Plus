@@ -9,11 +9,10 @@ from __future__ import annotations
 import io
 import json
 import pathlib
+from unittest.mock import MagicMock, patch
 
-import pytest
 import requests
 from PIL import Image
-from unittest.mock import patch, MagicMock
 
 from wtrpc.wtclient import WarThunderClient
 
@@ -21,7 +20,7 @@ FIXTURES = pathlib.Path(__file__).parent / "fixtures"
 
 
 def _load_fixture(name: str) -> dict:
-    with open(FIXTURES / name, "r", encoding="utf-8") as f:
+    with open(FIXTURES / name, encoding="utf-8") as f:
         return json.load(f)
 
 

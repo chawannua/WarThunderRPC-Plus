@@ -14,8 +14,8 @@ absorbed silently rather than crashing a polling loop.
 from __future__ import annotations
 
 import re
+from collections.abc import Callable
 from dataclasses import dataclass
-from typing import Callable
 
 #: Strips ``^SQUAD_TAG^``-style squadron tags wrapped in carets.
 _TAG_RE = re.compile(r"\^[^^]*\^")
@@ -171,7 +171,7 @@ class KillFeed:
         """Fetch new HUD entries and fold them into the running kill count."""
         try:
             payload = self._fetch(self._last_event_id, self._last_damage_id)
-        except Exception:
+        except Exception:  # noqa: BLE001 - a bad poll must not stop the kill feed
             return
 
         if not isinstance(payload, dict):

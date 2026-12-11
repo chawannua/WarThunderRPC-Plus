@@ -474,8 +474,8 @@ class TestSpawnIntoMatchIsNotMistakenForTestFlight:
 
     @staticmethod
     def _poller(monkeypatch):
-        from wtrpc.config import Config
         from wtrpc.__main__ import Poller
+        from wtrpc.config import Config
 
         poller = Poller(Config())
         poller.client = MagicMock(spec=WarThunderClient)
@@ -557,8 +557,8 @@ class TestMatchWithoutObjectives:
 
     @staticmethod
     def _poller(map_name: str):
-        from wtrpc.config import Config
         from wtrpc.__main__ import Poller
+        from wtrpc.config import Config
 
         poller = Poller(Config())
         poller.client = MagicMock(spec=WarThunderClient)
@@ -603,8 +603,8 @@ class TestMatchModeBelongsToTheMatch:
 
     @staticmethod
     def _poller():
-        from wtrpc.config import Config
         from wtrpc.__main__ import Poller
+        from wtrpc.config import Config
 
         poller = Poller(Config())
         poller.client = MagicMock(spec=WarThunderClient)
@@ -724,8 +724,8 @@ class TestStaleSpawnFrame:
 
     @staticmethod
     def _poller():
-        from wtrpc.config import Config
         from wtrpc.__main__ import Poller
+        from wtrpc.config import Config
 
         poller = Poller(Config())
         poller.client = MagicMock(spec=WarThunderClient)

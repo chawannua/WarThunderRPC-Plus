@@ -2,10 +2,10 @@
 
 from wtrpc.naming import (
     PLACEHOLDER_IDS,
-    is_placeholder,
-    format_vehicle,
-    encyclopedia_url,
     encyclopedia_image_url,
+    encyclopedia_url,
+    format_vehicle,
+    is_placeholder,
 )
 
 

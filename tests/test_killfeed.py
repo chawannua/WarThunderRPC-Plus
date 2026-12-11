@@ -16,7 +16,7 @@ FIXTURES = pathlib.Path(__file__).parent / "fixtures"
 
 
 def _load_fixture(name: str) -> dict:
-    with open(FIXTURES / name, "r", encoding="utf-8") as f:
+    with open(FIXTURES / name, encoding="utf-8") as f:
         return json.load(f)
 
 

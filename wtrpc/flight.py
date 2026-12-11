@@ -5,6 +5,8 @@ supplies the timestamp for each sample so this stays fully testable offline.
 
 from __future__ import annotations
 
+import itertools
+
 from wtrpc.models import AirState, Flight
 
 _DOGFIGHT_G_THRESHOLD = 3.0
@@ -144,7 +146,7 @@ class FlightAnalyzer:
             (t, s.heading_deg) for t, s in self._samples if s.heading_deg is not None
         ]
         rates = []
-        for (t0, h0), (t1, h1) in zip(heading_entries, heading_entries[1:]):
+        for (t0, h0), (t1, h1) in itertools.pairwise(heading_entries):
             dt = t1 - t0
             if dt <= 0:
                 continue

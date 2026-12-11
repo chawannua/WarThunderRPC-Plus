@@ -24,8 +24,8 @@ from . import config as config_module
 from .contacts import battle_is_ground, looks_like_a_match, nearest_hostile_km
 from .flight import FlightAnalyzer
 from .ground import read_ground
-from .loadout import loadout_label, read_loadout
 from .killfeed import KillFeed
+from .loadout import loadout_label, read_loadout
 from .models import Activity, AirState, Army, Flight, GameState, Ground
 from .modes import classify_mode
 from .naming import format_vehicle, is_placeholder
@@ -316,7 +316,7 @@ class Poller:
         try:
             box = tuple(int(v) for v in self.cfg.weapon_region.split(","))
             if len(box) == 4:
-                return box  # type: ignore[return-value]
+                return box
         except (ValueError, AttributeError):
             pass
         log.debug("Bad weapon_region %r; using the default box",

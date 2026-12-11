@@ -1,7 +1,7 @@
 """Tests for wtrpc.flight — rolling-window flight regime analysis."""
 
-from wtrpc.models import AirState, Flight
 from wtrpc.flight import FlightAnalyzer, label
+from wtrpc.models import AirState, Flight
 
 
 def make_analyzer(window_seconds=20.0, min_samples=5):
@@ -110,7 +110,7 @@ class TestDogfightingByHeadingAndRoll:
         analyzer = make_analyzer(min_samples=1)
         headings = [0, 10, 20, 30, 40, 50]
         rolls = [50, 50, 50, 10, 10, 10]  # 3/6 = 50% >= 45 deg
-        for t, (h, r) in enumerate(zip(headings, rolls)):
+        for t, (h, r) in enumerate(zip(headings, rolls, strict=False)):
             analyzer.add(
                 Flight(heading_deg=float(h), roll_deg=float(r), load_factor=0.5,
                        nearest_hostile_km=1.2),
@@ -124,7 +124,7 @@ class TestDogfightingByHeadingAndRoll:
         # Heading crosses 359 -> 1, a true delta of 2 degrees, not 358.
         headings = [358.0, 359.0, 1.0, 2.0, 3.0, 4.0]
         rolls = [50.0, 46.0, 50.0, 48.0, 47.0, 45.0]  # all >= 45 -> 100% >= 30%
-        for t, (h, r) in enumerate(zip(headings, rolls)):
+        for t, (h, r) in enumerate(zip(headings, rolls, strict=False)):
             analyzer.add(
                 Flight(heading_deg=h, roll_deg=r, load_factor=0.5), timestamp=float(t)
             )
@@ -144,7 +144,7 @@ class TestDogfightingByHeadingAndRoll:
         # per-step deltas of 8 deg/s each, correctly unwrapped.
         headings = [350.0, 358.0, 6.0, 14.0, 22.0, 30.0]
         rolls = [50.0, 50.0, 50.0, 50.0, 50.0, 50.0]
-        for t, (h, r) in enumerate(zip(headings, rolls)):
+        for t, (h, r) in enumerate(zip(headings, rolls, strict=False)):
             analyzer.add(
                 Flight(
                     heading_deg=h,

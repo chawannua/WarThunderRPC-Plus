@@ -83,7 +83,7 @@ class PresenceManager:
 
             self._rpc = Presence(self._client_id)
             self._rpc.connect()
-        except Exception as exc:  # pypresence raises a wide variety of types
+        except Exception as exc:  # noqa: BLE001 - pypresence raises a wide variety of types
             self._rpc = None
             self._connected = False
             delay = RECONNECT_BACKOFF_S[min(self._failures, len(RECONNECT_BACKOFF_S) - 1)]
@@ -159,7 +159,7 @@ class PresenceManager:
             self._last_sent = payload
             self._last_sent_at = now
             return False
-        except Exception as exc:
+        except Exception as exc:  # noqa: BLE001 - any failure means the socket is gone
             self._drop_connection(exc)
             return False
 
@@ -186,7 +186,7 @@ class PresenceManager:
             return
         try:
             self._rpc.clear()
-        except Exception as exc:
+        except Exception as exc:  # noqa: BLE001 - any failure means the socket is gone
             self._drop_connection(exc)
             return
         self._cleared = True
@@ -199,7 +199,7 @@ class PresenceManager:
         try:
             self._rpc.clear()
             self._rpc.close()
-        except Exception:
+        except Exception:  # noqa: BLE001 - shutting down; nothing left to report to
             pass
         finally:
             self._rpc = None

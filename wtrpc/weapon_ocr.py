@@ -51,7 +51,7 @@ try:  # pragma: no cover - exercised indirectly, depends on the environment
 
     _HAVE_PYTESSERACT = True
 except ImportError:  # pragma: no cover - depends on the environment
-    pytesseract = None  # type: ignore[assignment]
+    pytesseract = None
     _HAVE_PYTESSERACT = False
 
 
@@ -114,7 +114,7 @@ def _prepare_for_ocr(binary: Image.Image, scale: int = 3) -> Image.Image:
     inverted = ImageOps.invert(grey)
     if scale > 1:
         inverted = inverted.resize(
-            (inverted.width * scale, inverted.height * scale), Image.LANCZOS
+            (inverted.width * scale, inverted.height * scale), Image.Resampling.LANCZOS
         )
     return inverted
 
@@ -208,7 +208,7 @@ def _is_telemetry_label(group: str) -> bool:
 _GROUP_RE = re.compile(r"^[A-Z][A-Z0-9]*(?: [A-Z][A-Z0-9]*)*$", re.ASCII)
 
 
-def is_interesting(line: "WeaponLine") -> bool:
+def is_interesting(line: WeaponLine) -> bool:
     """False for groups not worth putting in a Discord status.
 
     Rejects the cannon and countermeasures, and anything that does not look
@@ -407,7 +407,8 @@ def isolate_hud(
         return False
 
     out_px = bytes(
-        255 if _is_hud(r, g, b) else 0 for r, g, b in zip(r_px, g_px, b_px)
+        255 if _is_hud(r, g, b) else 0
+        for r, g, b in zip(r_px, g_px, b_px, strict=True)
     )
     out = Image.frombytes("L", rgb.size, out_px)
     return out
@@ -470,7 +471,7 @@ def capture_region(
     try:
         import mss  # type: ignore
     except ImportError:
-        mss = None  # type: ignore[assignment]
+        mss = None
 
     if mss is not None:
         try:

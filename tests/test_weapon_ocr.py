@@ -19,17 +19,19 @@ None of this requires a screen, a running game, or network access.
 
 from __future__ import annotations
 
+import itertools
+import pathlib
 import sys
 import types
 from pathlib import Path
 
-import pathlib
-
 import pytest
 from PIL import Image, ImageGrab
 
+# isolate_hud() returns an "L" image, so tobytes() is one byte per pixel in
+# row-major order -- the same sequence getdata() gave, without Pillow's
+# deprecation warning. wtrpc/phash.py reads its pixels the same way.
 from wtrpc.weapon_ocr import (
-    read_shell_name,
     WeaponLine,
     available,
     capture_region,
@@ -38,6 +40,7 @@ from wtrpc.weapon_ocr import (
     isolate_hud,
     parse_weapon_line,
     read_selected_weapon,
+    read_shell_name,
     selected_weapons,
 )
 
@@ -227,7 +230,7 @@ class TestIsolateHud:
         binary = isolate_hud(img)
         assert binary.mode == "L"
         assert binary.size == img.size
-        assert set(binary.getdata()) == {255}
+        assert set(binary.tobytes()) == {255}
 
     def test_pure_background_colors_are_rejected(self):
         # A palette of plausible non-HUD in-game colours: sky, dirt, metal,
@@ -244,19 +247,19 @@ class TestIsolateHud:
         for color in colors:
             img = Image.new("RGB", (2, 2), color)
             binary = isolate_hud(img)
-            assert set(binary.getdata()) == {0}, f"{color} was misclassified as HUD green"
+            assert set(binary.tobytes()) == {0}, f"{color} was misclassified as HUD green"
 
     def test_dominance_boundary_is_respected(self):
         # max_ratio is relaxed here so this exercises `dominance` alone; these
         # murky olive colours are exactly what the ratio test exists to reject.
         img = Image.new("RGB", (1, 1), (50, 90, 50))  # g=90,r=50,b=50 -> both diffs 40
         assert list(
-            isolate_hud(img, min_green=90, dominance=40, max_ratio=1.0).getdata()
+            isolate_hud(img, min_green=90, dominance=40, max_ratio=1.0).tobytes()
         ) == [255]
         # One below the threshold must fail.
         img2 = Image.new("RGB", (1, 1), (51, 90, 50))  # g-r=39 < 40
         assert list(
-            isolate_hud(img2, min_green=90, dominance=40, max_ratio=1.0).getdata()
+            isolate_hud(img2, min_green=90, dominance=40, max_ratio=1.0).tobytes()
         ) == [0]
 
     def test_ratio_test_rejects_what_dominance_alone_would_pass(self):
@@ -267,41 +270,41 @@ class TestIsolateHud:
         game keeps red and blue near zero.
         """
         img = Image.new("RGB", (1, 1), (50, 90, 50))
-        assert list(isolate_hud(img, min_green=90, dominance=40).getdata()) == [0]
+        assert list(isolate_hud(img, min_green=90, dominance=40).tobytes()) == [0]
 
     def test_min_green_boundary_is_respected(self):
         img = Image.new("RGB", (1, 1), (0, 90, 0))
-        assert list(isolate_hud(img, min_green=90, dominance=40).getdata()) == [255]
+        assert list(isolate_hud(img, min_green=90, dominance=40).tobytes()) == [255]
         img2 = Image.new("RGB", (1, 1), (0, 89, 0))
-        assert list(isolate_hud(img2, min_green=90, dominance=40).getdata()) == [0]
+        assert list(isolate_hud(img2, min_green=90, dominance=40).tobytes()) == [0]
 
     def test_grayscale_input_is_never_misclassified_as_hud_green(self):
         # A grayscale pixel has r == g == b, so g - r == 0 and g - b == 0,
         # which must always fail dominance regardless of brightness.
         for level in (0, 90, 128, 200, 255):
             img = Image.new("RGB", (1, 1), (level, level, level))
-            assert list(isolate_hud(img).getdata()) == [0]
+            assert list(isolate_hud(img).tobytes()) == [0]
 
     def test_custom_thresholds_are_honoured(self):
         img = Image.new("RGB", (1, 1), (61, 120, 61))  # g-r == g-b == 59
         # Fails a strict dominance of 60 but passes a looser one of 30.
         # max_ratio relaxed so only `dominance` is under test here.
         assert list(
-            isolate_hud(img, min_green=90, dominance=60, max_ratio=1.0).getdata()
+            isolate_hud(img, min_green=90, dominance=60, max_ratio=1.0).tobytes()
         ) == [0]
         assert list(
-            isolate_hud(img, min_green=90, dominance=30, max_ratio=1.0).getdata()
+            isolate_hud(img, min_green=90, dominance=30, max_ratio=1.0).tobytes()
         ) == [255]
 
     def test_background_only_fixture_produces_no_false_positives(self):
         img = Image.open(FIXTURES / "weapon_background_only.png")
         binary = isolate_hud(img)
-        assert sum(1 for v in binary.getdata() if v) == 0
+        assert sum(1 for v in binary.tobytes() if v) == 0
 
     def test_hud_fixture_isolates_a_small_fraction_of_glyph_pixels(self):
         img = Image.open(FIXTURES / "weapon_hud_full.png")
         binary = isolate_hud(img)
-        lit = sum(1 for v in binary.getdata() if v)
+        lit = sum(1 for v in binary.tobytes() if v)
         total = binary.size[0] * binary.size[1]
         # Text glyphs cover a small minority of the image, but there must be
         # a meaningful number of isolated pixels for OCR to work with.
@@ -345,7 +348,7 @@ class TestFindTextRows:
         nonblank_lines = [l for l in CLEAN_HUD_LINES if l.strip()]
         assert len(rows) == len(nonblank_lines)
         # Rows must be in top-to-bottom order and non-overlapping.
-        for (top1, bottom1), (top2, bottom2) in zip(rows, rows[1:]):
+        for (_top1, bottom1), (top2, _bottom2) in itertools.pairwise(rows):
             assert bottom1 < top2
 
 
@@ -539,7 +542,7 @@ class TestExtractWithFakeOcr:
 
 class TestRealTesseract:
     def test_real_tesseract_reads_something_sane_from_the_fixture(self):
-        pytesseract = pytest.importorskip("pytesseract")
+        pytest.importorskip("pytesseract")
         if not available():
             pytest.skip("pytesseract is importable but no Tesseract binary was found")
 

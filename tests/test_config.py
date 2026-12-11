@@ -9,10 +9,7 @@ from __future__ import annotations
 import json
 import pathlib
 
-import pytest
-
 from wtrpc.config import Config, config_path, load, save
-
 
 # ---------------------------------------------------------------------------
 # Defaults & clamping

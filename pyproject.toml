@@ -32,3 +32,44 @@ include = ["wtrpc*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+
+[tool.ruff]
+target-version = "py311"
+line-length = 100
+
+[tool.ruff.lint]
+# Deliberately a small set: the rules that catch real mistakes, not the ones
+# that argue about style. E501 is off because line-length already covers it
+# and the long lines here are mostly prose in docstrings.
+select = ["E", "F", "W", "I", "UP", "B", "SIM", "RUF", "BLE", "SLF"]
+ignore = [
+    "E501",     # line-length already covers it; the long lines are prose
+    "RUF001",   # the presence separator is a middle dot on purpose
+    "RUF003",   #   and so is the one in the comment explaining it
+    "UP042",    # AirState is (str, Enum) deliberately: StrEnum changes what
+                #   str() returns, and these values go straight to Discord
+    "SIM102",   # the nested ifs that are left read better than one long line
+    "SIM103",
+    "SIM105",
+    "SIM108",
+    "B007",     # a named-but-unused loop variable documents what is unpacked
+]
+
+[tool.ruff.lint.per-file-ignores]
+# Tests build throwaway fake classes and unpack with short names; neither is
+# worth a rule, and the production code is where these actually matter.
+# SLF001 stays on: the suite carries 15 deliberate "white-box check" noqa
+# comments, and silencing the rule would turn every one of them into litter.
+"tests/**" = ["RUF012", "E741"]
+
+[tool.mypy]
+python_version = "3.11"
+files = ["wtrpc"]
+warn_unused_ignores = true
+warn_redundant_casts = true
+warn_unreachable = true
+# The tests monkeypatch freely and pypresence ships no stubs, so neither is
+# type-checked. The game logic is, and it is the part that has to stay honest.
+[[tool.mypy.overrides]]
+module = ["pypresence.*", "pytesseract.*", "imagehash.*"]
+ignore_missing_imports = true

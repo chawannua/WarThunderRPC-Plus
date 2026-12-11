@@ -10,8 +10,8 @@ import pytest
 
 from wtrpc.contacts import (
     find_player,
-    looks_like_a_match,
     is_hostile,
+    looks_like_a_match,
     map_span_m,
     nearest_hostile_km,
 )

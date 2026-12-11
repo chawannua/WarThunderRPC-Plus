@@ -147,7 +147,21 @@ It also drops the `imagehash` dependency, which drags in `scipy`, `numpy` and `P
 ```bash
 pip install -r requirements-dev.txt
 python -m pytest tests/ -v
+python -m ruff check .          # clean; CI does not gate on it yet
+python -m mypy                  # 15 findings, see below
 ```
+
+`ruff` is configured in `pyproject.toml` and passes. The rule set is deliberately
+small, and the few rules that are switched off each say why — the middle dot in the
+presence strings is intentional, `AirState` is `(str, Enum)` rather than `StrEnum`
+because its values go straight to Discord, and several handlers have to swallow
+everything or a bad poll would take the presence loop down. `BLE001` and `SLF001`
+stay **on** so the `# noqa` comments already in the tree keep meaning something.
+
+`mypy` reports 15 findings and is **not** clean. All of them are places where the
+checker cannot narrow a type the code has already proved — `self._rpc` after a
+successful `connect()`, `sys.stdout.reconfigure` on a `TextIO` — rather than bugs
+reachable at runtime. They are a baseline to work down, not a gate.
 
 The design keeps the game logic pure. `presence_builder.py`, `modes.py`, `flight.py`, `ground.py`, `contacts.py`, `naming.py` and `loadout.py` do no I/O, take plain dataclasses from `models.py`, and are tested with War Thunder closed. Only `wtclient.py`, `presence.py` and `weapon_ocr.py` touch the network, Discord or the screen.
 

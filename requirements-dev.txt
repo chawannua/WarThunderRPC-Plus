@@ -3,3 +3,6 @@ pytest>=8.0.0
 imagehash>=4.3.1
 pyinstaller>=6.0.0
 pytesseract>=0.3.10
+ruff>=0.17
+mypy>=1.11
+types-requests
