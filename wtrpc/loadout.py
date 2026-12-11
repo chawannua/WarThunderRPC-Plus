@@ -65,19 +65,41 @@ _SHELL_PATTERNS: tuple[tuple[str, str], ...] = (
 )
 
 
+def _readable(path: pathlib.Path) -> bool:
+    """Whether ``path`` is there and we are allowed to look at it.
+
+    ``Path.exists()`` re-raises anything that is not "no such file", so a save
+    belonging to another Windows account, or a junction pointing nowhere, would
+    otherwise take the whole lookup down.
+    """
+    try:
+        return path.exists()
+    except OSError:
+        return False
+
+
+def _mtime(path: pathlib.Path) -> float:
+    """Modification time, or ``-1`` for a save that will not answer."""
+    try:
+        return path.stat().st_mtime
+    except OSError:
+        return -1.0
+
+
 def save_file() -> pathlib.Path | None:
     """Locate the profile save, or ``None`` when it cannot be found."""
     home = pathlib.Path(os.path.expanduser("~"))
     for pattern in _SAVE_GLOBS:
         if "*" in pattern:
-            matches = sorted(
-                home.glob(pattern), key=lambda p: p.stat().st_mtime, reverse=True
-            )
+            try:
+                matches = [p for p in home.glob(pattern) if _readable(p)]
+            except OSError:
+                continue
             if matches:
-                return matches[0]
+                return max(matches, key=_mtime)
         else:
             candidate = home / pattern
-            if candidate.exists():
+            if _readable(candidate):
                 return candidate
     return None
 

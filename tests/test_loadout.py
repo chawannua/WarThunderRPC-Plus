@@ -5,6 +5,10 @@ The block below is copied verbatim from a real War Thunder profile save.
 
 from __future__ import annotations
 
+import errno
+import os
+import pathlib
+
 import pytest
 
 from wtrpc.loadout import (
@@ -134,3 +138,59 @@ def test_save_file_lookup_does_not_raise():
     """It may or may not find one depending on the machine; it must not blow up."""
     result = save_file()
     assert result is None or result.name == "global.blk"
+
+
+class TestSaveFileResolution:
+    """save_file() walks the user's Documents folder, which it does not own."""
+
+    @staticmethod
+    def _make_saves(tmp_path):
+        base = tmp_path / "Documents" / "My Games" / "WarThunder" / "Saves"
+        for name in ("alpha", "beta"):
+            (base / name / "production").mkdir(parents=True)
+            (base / name / "production" / "global.blk").write_text("x", encoding="utf-8")
+        return base
+
+    def test_skips_a_save_it_is_not_allowed_to_stat(self, monkeypatch, tmp_path):
+        """One unreadable save must not take save_file() down with it.
+
+        Windows hands out EACCES for folders another account owns, and a
+        dangling junction raises too. Either way the other saves are still
+        perfectly readable.
+        """
+        base = self._make_saves(tmp_path)
+        monkeypatch.setattr(os.path, "expanduser", lambda _: str(tmp_path))
+
+        blocked = base / "alpha" / "production" / "global.blk"
+        real_stat = pathlib.Path.stat
+
+        def guarded_stat(self, *args, **kwargs):
+            # Scoped to one file on purpose: patching stat for the whole class
+            # also breaks Path.exists(), which is what made the previous
+            # version of this test fail on CI and pass locally.
+            if self == blocked:
+                raise PermissionError(errno.EACCES, "permission denied")
+            return real_stat(self, *args, **kwargs)
+
+        monkeypatch.setattr(pathlib.Path, "stat", guarded_stat)
+
+        assert save_file() == base / "beta" / "production" / "global.blk"
+
+    def test_returns_none_when_every_save_is_unreadable(self, monkeypatch, tmp_path):
+        self._make_saves(tmp_path)
+        monkeypatch.setattr(os.path, "expanduser", lambda _: str(tmp_path))
+
+        real_stat = pathlib.Path.stat
+
+        def no_stat(self, *args, **kwargs):
+            if self.name == "global.blk":
+                raise PermissionError(errno.EACCES, "permission denied")
+            return real_stat(self, *args, **kwargs)
+
+        monkeypatch.setattr(pathlib.Path, "stat", no_stat)
+
+        assert save_file() is None
+
+    def test_finds_nothing_without_a_war_thunder_install(self, monkeypatch, tmp_path):
+        monkeypatch.setattr(os.path, "expanduser", lambda _: str(tmp_path))
+        assert save_file() is None
